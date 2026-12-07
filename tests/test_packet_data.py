@@ -97,7 +97,7 @@ def _ipv6_fragment(payload: bytes, offset: int, more: bool) -> bytes:
 def test_reassembles_out_of_order_ipv4_fragments_and_writes_back():
     """Out-of-order IPv4 fragments are reassembled and writable."""
     udp_datagram = bytes.fromhex(
-        "3039003500180000 0001020304050607 08090a0b0c0d0e0f")
+        "3039003500181234 0001020304050607 08090a0b0c0d0e0f")
     capture = _pcap([
         _ipv4_fragment(udp_datagram[16:], 16, False),
         _ipv4_fragment(udp_datagram[:16], 0, True),
@@ -140,6 +140,7 @@ def test_reassembles_out_of_order_ipv4_fragments_and_writes_back():
                     fragment.length]
     assert rebuilt == packet.data.to_bytes()
     assert rebuilt[-4:] == b"EDIT"
+    assert rebuilt[6:8] != b"\x12\x34"
     assert int.from_bytes(rebuilt[6:8], "big") != 0
 
 
@@ -653,10 +654,70 @@ def test_internet_checksum_handles_empty_input_and_replace_short_data():
 
     payload = b"short"
     document = CaptureDocument.from_bytes(
-        _pcap([_ipv4_fragment(payload, 0, False)]),
+        _pcap([_ipv4_fragment(payload, 0, False, protocol=253)]),
     )
     packet = document.packets[0]
     packet.replace_data(document.data, packet.data)
     packet.replace_data(document.data, payload)
 
     assert packet.data.to_bytes() == payload
+
+
+def test_replace_data_keeps_disabled_ipv4_udp_checksum():
+    datagram = bytes.fromhex("3039003500080000")
+    capture = _pcap([_ipv4_fragment(datagram, 0, False)])
+    document = CaptureDocument.from_bytes(capture)
+    packet = document.packets[0]
+
+    packet.replace_data(document.data, datagram)
+
+    assert packet.data.to_bytes() == datagram
+
+
+def test_replace_data_sends_computed_zero_udp_checksum_as_all_ones(
+        monkeypatch):
+    datagram = bytes.fromhex("3039003500080000")
+    capture = _pcap([_ipv6_fragment(datagram, 0, False)])
+    document = CaptureDocument.from_bytes(capture)
+    packet = document.packets[0]
+    monkeypatch.setattr("sltmodel.packet_data.internet_checksum",
+                        lambda _data: 0)
+
+    packet.replace_data(document.data, datagram)
+
+    assert packet.data[6:8].to_bytes() == b"\xff\xff"
+
+
+def test_reassemble_ignores_fragment_beyond_final_fragment_end():
+    def fragment(sequence, offset, data, more):
+        return _RawFragment(sequence, {}, (4, 1), 4, b"s", b"d", 17, 1,
+                            offset, more, sequence,
+                            virtual_bytearray((data,)))
+
+    packet = _reassemble([
+        fragment(0, 0, b"abcdefgh", False),
+        fragment(1, 16, b"late", True),
+    ])[0]
+
+    assert packet.complete
+    assert packet.data.to_bytes() == b"abcdefgh"
+    assert [part.length for part in packet.fragments] == [8]
+
+
+def test_reassemble_splits_reused_identification_into_datagrams():
+    def fragment(sequence, offset, data, more):
+        return _RawFragment(sequence, {}, (4, 1), 4, b"s", b"d", 17, 1,
+                            offset, more, sequence,
+                            virtual_bytearray((data,)))
+
+    packets = _reassemble([
+        fragment(0, 0, b"aaaa", True),
+        fragment(1, 4, b"bbbb", False),
+        fragment(2, 0, b"cccc", True),
+        fragment(3, 4, b"dddd", False),
+    ])
+
+    assert [packet.data.to_bytes() for packet in packets] == [
+        b"aaaabbbb", b"ccccdddd"
+    ]
+    assert all(packet.complete for packet in packets)

@@ -120,6 +120,32 @@ class _LuaFieldInstance:
         return self._field_instance
 
 
+# Lua globals that reach the host OS, filesystem, loader, or Python.
+_BLOCKED_LUA_GLOBALS = ("os", "io", "package", "require", "dofile",
+                        "loadfile", "debug", "python")
+
+
+def _attribute_filter(obj: object, attr_name: object,
+                      is_setting: bool) -> object:
+    """Allow Lua to reach only public attributes of exposed Python objects."""
+    if not isinstance(attr_name, str) or attr_name.startswith("_"):
+        raise AttributeError("access to private attributes is not allowed")
+    return attr_name
+
+
+def _create_sandboxed_runtime(runtime_class: Callable) -> object:
+    """Create a Lua runtime without eval, builtins, or host-access globals."""
+    runtime = runtime_class(
+        unpack_returned_tuples=True,
+        register_eval=False,
+        register_builtins=False,
+        attribute_filter=_attribute_filter,
+    )
+    runtime.execute(" ".join(f"{name} = nil"
+                             for name in _BLOCKED_LUA_GLOBALS))
+    return runtime
+
+
 class LuaPluginManager:
     """Load and apply Lua struct-instance transformation hooks."""
 
@@ -146,6 +172,7 @@ class LuaPluginManager:
         return self._apply("encode", deepcopy(instance))
 
     def _apply(self, hook_name: str, instance: object) -> object:
+        """Run every hook registered under hook_name in plugin order."""
         self._load()
         transformed_instance = instance
         for plugin_path, hook, runtime, table_factory in self._hooks[hook_name]:
@@ -169,16 +196,27 @@ class LuaPluginManager:
         return transformed_instance
 
     def _load(self) -> None:
+        """Load plugins once; a failed load is retried on the next call."""
         if self._loaded:
             return
+        try:
+            self._load_plugins()
+        except Exception:
+            # Discard partial hooks so the next call fails again.
+            for hooks in self._hooks.values():
+                hooks.clear()
+            raise
         self._loaded = True
+
+    def _load_plugins(self) -> None:
+        """Load every plugin in the plugins directory."""
         if self._plugins_dir is None or not self._plugins_dir.is_dir():
             return
 
         for plugin_path in sorted(self._plugins_dir.glob("*.lua")):
             try:
                 runtime_class = getattr(import_module("lupa"), "LuaRuntime")
-                runtime = runtime_class(unpack_returned_tuples=True)
+                runtime = _create_sandboxed_runtime(runtime_class)
                 table_factory = runtime.eval(
                     "function(items, length) "
                     "return setmetatable(items, "

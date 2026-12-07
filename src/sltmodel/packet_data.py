@@ -55,7 +55,12 @@ class ReassembledPacket:
         capture_data: bytearray,
         data: bytes | bytearray | virtual_bytearray,
     ) -> None:
-        """Write same-length reassembled data back to all source fragments."""
+        """Write same-length reassembled data back to all source fragments.
+
+        The fragments are views of the capture data, so writing to ``self.data``
+        updates the capture. ``capture_data`` is accepted for API
+        compatibility and is not used.
+        """
         if not self.complete:
             raise ValueError("Incomplete fragmented packets cannot be edited.")
         if len(data) != len(self.data):
@@ -71,6 +76,10 @@ class ReassembledPacket:
         checksum_offset = {6: 16, 17: 6, 1: 2, 58: 2}.get(self.protocol)
         if checksum_offset is None or len(data) < checksum_offset + 2:
             return
+        if (self.protocol == 17 and self.ip_version == 4
+                and bytes(data[checksum_offset:checksum_offset + 2])
+                == b"\x00\x00"):
+            return  # UDP over IPv4 with checksum disabled stays disabled.
         data.write_slice(checksum_offset, b"\x00\x00")
         if self.protocol == 1:
             checksum_data = data
@@ -92,6 +101,8 @@ class ReassembledPacket:
                 data,
             ))
         checksum = internet_checksum(checksum_data)
+        if self.protocol == 17 and checksum == 0:
+            checksum = 0xFFFF  # RFC 768: a computed zero is sent as all ones.
         data.write_slice(checksum_offset, checksum.to_bytes(2, "big"))
 
 
@@ -282,7 +293,10 @@ def _pcap_frames(instance: object) -> list[_Frame]:
     header = _field(instance, "header")
     if header is None:
         return []
-    link_type = _field(header.value, "link_type").value & 0xFFFF
+    link_type_field = _field(header.value, "link_type")
+    if link_type_field is None:
+        return []
+    link_type = link_type_field.value & 0xFFFF
     frames = []
     for record in instance.field_instances:
         if not record.field_def.name.startswith("record["):
@@ -455,29 +469,63 @@ def _raw_fragment(
                         more_fragments, payload_start, payload)
 
 
+def _group_datagrams(
+        fragments: list[_RawFragment]) -> list[list[_RawFragment]]:
+    """Group fragments by datagram, splitting reused identification values.
+
+    Fragments sharing a key are taken in capture order. Once the datagram
+    being collected is complete, later fragments start a new datagram.
+    """
+    groups: list[list[_RawFragment]] = []
+    open_groups: dict[tuple, list[_RawFragment]] = {}
+    for fragment in sorted(fragments, key=lambda item: item.sequence):
+        group = open_groups.get(fragment.key)
+        if group is None or _is_complete(group):
+            group = []
+            open_groups[fragment.key] = group
+            groups.append(group)
+        group.append(fragment)
+    return groups
+
+
+def _is_complete(group: list[_RawFragment]) -> bool:
+    """Return whether the fragments cover a datagram with a known end."""
+    end = max((fragment.offset + len(fragment.data)
+               for fragment in group if not fragment.more_fragments),
+              default=None)
+    if end is None:
+        return False
+    cursor = 0
+    for fragment in sorted(group, key=lambda item: item.offset):
+        if fragment.offset > cursor:
+            return False
+        cursor = max(cursor, fragment.offset + len(fragment.data))
+    return cursor >= end
+
+
 def _reassemble(
     fragments: list[_RawFragment],
     progress_callback: Callable[[float], None] | None = None,
 ) -> list[ReassembledPacket]:
     """Reassemble raw IP fragments into complete packets."""
-    groups: dict[tuple, list[_RawFragment]] = {}
-    for fragment in fragments:
-        groups.setdefault(fragment.key, []).append(fragment)
+    groups = _group_datagrams(fragments)
 
     packets = []
-    for group_index, group in enumerate(groups.values()):
+    for group_index, group in enumerate(groups):
         group.sort(key=lambda fragment: (fragment.offset, fragment.sequence))
         expected_length = max(
             (fragment.offset + len(fragment.data)
              for fragment in group if not fragment.more_fragments),
             default=None)
-        data_length = expected_length or max(
-            fragment.offset + len(fragment.data) for fragment in group)
+        data_length = (expected_length if expected_length is not None else max(
+            fragment.offset + len(fragment.data) for fragment in group))
         chunks = []
         cursor = 0
         has_gap = False
         locations = []
         for fragment in group:
+            if fragment.offset >= data_length and fragment.data:
+                continue  # Lies beyond the final fragment's end.
             fragment_end = min(data_length,
                                fragment.offset + len(fragment.data))
             length = fragment_end - fragment.offset

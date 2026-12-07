@@ -101,3 +101,10 @@ def test_load_payload_struct_defs_rejects_non_list_value(tmp_path):
 
     with pytest.raises(TypeError, match="must be a list"):
         load_payload_struct_defs(path)
+
+
+def test_load_payload_struct_defs_accepts_top_level_list(tmp_path):
+    path = tmp_path / "payload_struct_defs.json"
+    path.write_text("[]", encoding="utf-8")
+
+    assert load_payload_struct_defs(path) == []

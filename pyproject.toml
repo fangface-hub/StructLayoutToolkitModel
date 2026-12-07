@@ -1,13 +1,13 @@
 [project]
 name = "sltmodel"
-version = "1.1.2"
+version = "1.1.3"
 description = "GUI-independent data models and operations for StructLayoutToolkit"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
-    "sltcalc>=1.1.2",
-    "sltcodec>=2.7.4",
-    "sltcore>=1.7.1",
+    "sltcalc>=1.2.0",
+    "sltcodec>=2.7.5",
+    "sltcore>=1.7.2",
     "lupa>=2.8",
 ]
 
@@ -32,7 +32,7 @@ packages = ["src/sltmodel"]
 
 [dependency-groups]
 dev = [
-    "pytest>=9.1.1",
+    "pytest>=9.2.0",
     "pytest-cov>=7.0.0",
 ]
 
