@@ -99,9 +99,9 @@ def matching_struct_layout(
     packet,
 ) -> StructLayout | None:
     """Return the StructLayout from the first matching definition."""
+    base_env = {**packet_eval_env(packet), **_bundled_enum_eval_env()}
     for definition in definitions:
-        env = packet_eval_env(packet)
-        env.update(_bundled_enum_eval_env())
+        env = dict(base_env)
         env.update(_enum_eval_env(definition.struct_layout.type_dict.enum_dict))
         if SltEval(env).eval(definition.condition):
             return definition.struct_layout
@@ -111,7 +111,8 @@ def matching_struct_layout(
 def load_payload_struct_defs(path: str | Path) -> list[PayloadStructDef]:
     """Load conditional payload definitions from JSON."""
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    definitions = data.get("payload_struct_defs", data)
+    definitions = (data.get("payload_struct_defs", data)
+                   if isinstance(data, dict) else data)
     if not isinstance(definitions, list):
         raise TypeError("payload_struct_defs must be a list.")
     return [PayloadStructDef.from_dict(item) for item in definitions]

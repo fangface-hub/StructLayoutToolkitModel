@@ -86,7 +86,7 @@ def test_hooks_transform_primitive_and_nested_fields(tmp_path):
     assert(nested_field.value == nested)
     local nested_replacement = nested_field:with_value(nested)
     instance.field_instances[1] = nested_field
-    instance.field_instances[2] = instance.field_instances[2]._field_instance
+    instance.field_instances[2] = instance.field_instances[2]
   end,
 }
 """,
@@ -172,3 +172,31 @@ def test_non_lua_files_and_plugins_without_hooks_are_ignored(tmp_path):
 
     assert manager.apply_decode(instance) is instance
     assert manager.apply_encode(instance) is instance
+
+
+def test_failed_load_is_not_treated_as_loaded(tmp_path):
+    (tmp_path / "a_valid.lua").write_text("return { decode = function() end }",
+                                          encoding="utf-8")
+    (tmp_path / "b_broken.lua").write_text("return nil", encoding="utf-8")
+    manager = LuaPluginManager(tmp_path)
+
+    for _ in range(2):
+        with pytest.raises(LuaPluginError, match="must return a table"):
+            manager.apply_decode(_StructInstance())
+
+
+def test_plugins_cannot_reach_host_apis(tmp_path):
+    (tmp_path / "sandbox.lua").write_text(
+        """return { decode = function(instance)
+  for _, name in ipairs({"os", "io", "package", "require", "dofile",
+                         "loadfile", "debug", "python"}) do
+    assert(_G[name] == nil, name)
+  end
+  assert(not pcall(function() return instance._field_instances end))
+end }
+""",
+        encoding="utf-8",
+    )
+    instance = _StructInstance()
+
+    assert LuaPluginManager(tmp_path).apply_decode(instance) is instance
