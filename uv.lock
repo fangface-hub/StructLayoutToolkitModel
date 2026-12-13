@@ -200,38 +200,38 @@ wheels = [
 
 [[package]]
 name = "sltcalc"
-version = "1.2.0"
+version = "1.2.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2d/c0/208bc7471d53ad8703a7166a9fccd93371cd96d16662358a1a509c7237dd/sltcalc-1.2.0.tar.gz", hash = "sha256:f8517709ff9f46c542dfb886af7cd246a75f82ee2b2ddea535cb10152ac23fe7", size = 21273, upload-time = "2026-10-12T16:06:49.313Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/87/92/386ab5f814244b05b2f6babca79662feb3e08eb6e6954d4ae0e2488710c7/sltcalc-1.2.1.tar.gz", hash = "sha256:8841ae75280205351bbd06d9947ac4d724a7d08e390670482d46a5585d2fba02", size = 22743, upload-time = "2026-12-13T05:41:25.847Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/8e/55/a3ba64a52a42ddedbc37aa4d1fdb9ce57a62d6f9f1a2bbc3e482ad776709/sltcalc-1.2.0-py3-none-any.whl", hash = "sha256:316316baf0c79421931f33484c4aa753228184f9e74446b420745e3a60973782", size = 5277, upload-time = "2026-10-12T16:06:48.41Z" },
+    { url = "https://files.pythonhosted.org/packages/9c/89/1c334cab7091acddfa542a6761762d1fc1b17ba64bd4f09b0d346c6da8c6/sltcalc-1.2.1-py3-none-any.whl", hash = "sha256:776d1b520dd2ae926b8e8514d7a60b5fb86db3929a85ad7006283c50aab0c04a", size = 5276, upload-time = "2026-12-13T05:41:24.589Z" },
 ]
 
 [[package]]
 name = "sltcodec"
-version = "2.7.5"
+version = "2.7.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "sltcalc" },
     { name = "sltcore" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fb/05/fdad3a0c307f88673e942d3e21edb937c30a9dc47454672bd02ba4b8bb4f/sltcodec-2.7.5.tar.gz", hash = "sha256:fee3de2904cb1de20f8206c76919eaa35820535575200f9b20211a62f6c01015", size = 34561, upload-time = "2026-12-07T13:57:57.192Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/6a/e6/e01e8a18c5caff4069389ce4ff5603de40d9dfb9c4d7ab9c3bfa04f50660/sltcodec-2.7.6.tar.gz", hash = "sha256:8ce4cb863b3ce59e5cc28648db7f267a991a053606c3d06488db0f9c18aeb846", size = 34894, upload-time = "2026-12-13T05:16:02.047Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/72/f9/61f1701569fc20609a74ee350de4878e8a5efc68655fd74291234f741f5d/sltcodec-2.7.5-py3-none-any.whl", hash = "sha256:519a6d83351fc823ef04ba58a57338e6ff2ce4da83069136f892520301f77492", size = 18875, upload-time = "2026-12-07T13:57:56.124Z" },
+    { url = "https://files.pythonhosted.org/packages/de/e2/cee168536cbe9b020b297a63de8a618568a88ac26cc0e5915700dc8a40e4/sltcodec-2.7.6-py3-none-any.whl", hash = "sha256:cf3ef4ec07a3f3e00d6810eb5ad1286edb162b118b892c2c61846ee655601c38", size = 18879, upload-time = "2026-12-13T05:16:00.821Z" },
 ]
 
 [[package]]
 name = "sltcore"
-version = "1.7.2"
+version = "1.7.3"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/92/80/14d991db59c4ffe15068fbe6ef84fb3e58521c27653f5200d8e6edbe759f/sltcore-1.7.2.tar.gz", hash = "sha256:cb06130e98922412e29bea48216a1bd2ea92686d0438bf72f34675985a590e81", size = 22837, upload-time = "2026-12-01T12:40:50.926Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/28/64/4f5a9fa4a19620ef7a66d7bd11a0f5cb504c26b1ba8077ecb351b5aab12b/sltcore-1.7.3.tar.gz", hash = "sha256:3607fd91a7faabb271001d3bbaec1b2eaae8fa59ef5a943126810d4939e6c16e", size = 22942, upload-time = "2026-12-13T05:10:12.827Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/56/20/31563fb0fb8e970e5b4b1159512a8d5b404b683476e1bd3bcd63271c61d6/sltcore-1.7.2-py3-none-any.whl", hash = "sha256:37813fdfde4ddfcfe6f9388e789e2b7069d84eec4a931ea4acd47763bbc1b7fb", size = 14114, upload-time = "2026-12-01T12:40:50.121Z" },
+    { url = "https://files.pythonhosted.org/packages/06/0c/3fc0f7008bedd5a4b5cba788c81caf0f82659edf1b6fcf98657a1b6c86c4/sltcore-1.7.3-py3-none-any.whl", hash = "sha256:c983cf2e0f10020e92635825f54b6b359eed5e2adbeca92269217e4b235d6bb8", size = 14115, upload-time = "2026-12-13T05:10:11.736Z" },
 ]
 
 [[package]]
 name = "sltmodel"
-version = "1.1.3"
+version = "1.1.4"
 source = { editable = "." }
 dependencies = [
     { name = "lupa" },
@@ -249,13 +249,13 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "lupa", specifier = ">=2.8" },
-    { name = "sltcalc", specifier = ">=1.2.0" },
-    { name = "sltcodec", specifier = ">=2.7.5" },
-    { name = "sltcore", specifier = ">=1.7.2" },
+    { name = "sltcalc", specifier = ">=1.2.1" },
+    { name = "sltcodec", specifier = ">=2.7.6" },
+    { name = "sltcore", specifier = ">=1.7.3" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "pytest-cov", specifier = ">=7.0.0" },
+    { name = "pytest-cov", specifier = ">=7.1.0" },
 ]
