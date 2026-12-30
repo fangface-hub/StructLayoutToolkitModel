@@ -68,6 +68,35 @@ uv run pytest --cov=sltmodel --cov-branch --cov-report=html -q
 
 Open `htmlcov/index.html` to inspect uncovered lines and branches.
 
+## API documentation
+
+The [API documentation](https://fangface-hub.github.io/StructLayoutToolkitModel/)
+contains the public Python API reference and a downloadable PDF. A published
+GitHub Release triggers the `API documentation` workflow, which builds both
+formats and deploys them to GitHub Pages. The workflow can also be started
+manually. Set the repository's Pages source to **GitHub Actions** in Settings >
+Pages.
+
+To build the documentation locally, install `uv`, Python 3.14 or newer,
+`latexmk`, and the LaTeX packages/fonts needed by Sphinx. On Ubuntu, install
+the system packages with:
+
+```console
+sudo apt-get update
+sudo apt-get install -y make latexmk texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-plain-generic
+```
+
+Then run from the repository root:
+
+```console
+bash docs/build.sh
+```
+
+On Windows, run `./docs/build.ps1` in PowerShell with a LaTeX distribution that
+provides `latexmk`. Both commands use the `docs` dependency group in `uv.lock`,
+build with Sphinx warnings treated as errors, and place the HTML and PDF output
+in `docs/_build/html/`.
+
 To bump the package version, run one of these scripts from the repository root.
 Each script resolves `pyproject.toml` and `uv.lock` relative to its own location.
 

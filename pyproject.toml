@@ -1,6 +1,6 @@
 [project]
 name = "sltmodel"
-version = "1.1.4"
+version = "1.1.5"
 description = "GUI-independent data models and operations for StructLayoutToolkit"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -22,6 +22,7 @@ keywords = ["struct", "byte", "layout", "serialization", "deserialization"]
 Homepage = "https://github.com/fangface-hub/StructLayoutToolkitGui"
 Repository = "https://github.com/fangface-hub/StructLayoutToolkitGui"
 Issues = "https://github.com/fangface-hub/StructLayoutToolkitGui/issues"
+Documentation = "https://fangface-hub.github.io/StructLayoutToolkitModel/"
 
 [build-system]
 requires = ["hatchling"]
@@ -34,6 +35,9 @@ packages = ["src/sltmodel"]
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
+]
+docs = [
+    "sphinx>=8.2.3",
 ]
 
 [tool.pytest.ini_options]
